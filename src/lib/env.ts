@@ -30,6 +30,10 @@ const serverEnvSchema = z.object({
   ANTHROPIC_API_KEY: z.string().optional(),
   OPENROUTER_API_KEY: z.string().optional(),
 
+  // ── Retrieval service (optional — RAG for the planner; absent → full catalog) ─
+  RETRIEVAL_SERVICE_URL: z.string().url().optional(),
+  RETRIEVAL_API_KEY: z.string().min(16).optional(),
+
   // ── Stripe (optional — billing features) ────────────────────────────────────
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),

@@ -9,7 +9,7 @@ import {
 import { AIError, AIErrorCode } from "../types";
 import { getTemplateById } from "@/lib/templates/templates";
 import { getBlueprintForPageType } from "@/lib/templates/blueprint";
-import { compileDesignSystemKnowledge } from "@/lib/design-system";
+import { getPlannerDesignContext } from "../retrieval";
 import { TEMPLATE_PRESETS } from "@/lib/templates/presets";
 
 export type PlannerStyle = "default" | "creative" | "accessible";
@@ -144,9 +144,10 @@ Apply these rules to reduce layout ambiguity:
       userMessage += `\n\nAdditional layout & structure guidelines:${blueprintContext}${templateContext}`;
     }
 
-    // Inject compiled design system catalog
-    const designSystemKnowledge = compileDesignSystemKnowledge();
-    userMessage += `\n\n[DESIGN CATALOG CONTEXT]\nUse the following Design System elements, color presets, spacing and typography tokens to make your choices:\n${designSystemKnowledge}`;
+    // Inject design system context: semantically retrieved catalog entries + global
+    // rules, or the full compiled catalog if retrieval is unavailable (never throws).
+    const designContext = await getPlannerDesignContext(userPrompt);
+    userMessage += `\n\n[DESIGN CATALOG CONTEXT]\nUse the following Design System elements, color presets, spacing and typography tokens to make your choices:\n${designContext.text}`;
 
     try {
       const plan = await this.provider.generateStructured(

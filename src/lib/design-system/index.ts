@@ -95,6 +95,30 @@ export function getCatalogEntries(): CatalogEntry[] {
 }
 
 /**
+ * Global (non-retrievable) design rules: spacing, shadows, typography.
+ * Always included in prompts, whether the catalog entries are retrieved or full.
+ */
+export function compileGlobalDesignRules(): string {
+  return `5. SPACING TOKENS:
+- Extra Small (xs): ${SPACING.xs}
+- Small (sm): ${SPACING.sm}
+- Medium (md): ${SPACING.md}
+- Large (lg): ${SPACING.lg}
+- Extra Large (xl): ${SPACING.xl}
+- Layout Margin: ${SPACING.layout}
+
+6. SHADOW DEPTHS:
+- Subtle: "${SHADOWS.subtle}"
+- Medium: "${SHADOWS.medium}"
+- Strong: "${SHADOWS.strong}"
+- Glow: "${SHADOWS.glow}"
+
+7. TYPOGRAPHY RULES:
+${TYPOGRAPHY_RULES.trim()}
+`;
+}
+
+/**
  * Compiles the design system knowledge base into an formatted guidelines string.
  * This is injected into the AI planner & generator prompts.
  */
@@ -134,21 +158,5 @@ ${sectionsText}
 4. STANDARD COMPONENT SYSTEM:
 ${componentsText}
 
-5. SPACING TOKENS:
-- Extra Small (xs): ${SPACING.xs}
-- Small (sm): ${SPACING.sm}
-- Medium (md): ${SPACING.md}
-- Large (lg): ${SPACING.lg}
-- Extra Large (xl): ${SPACING.xl}
-- Layout Margin: ${SPACING.layout}
-
-6. SHADOW DEPTHS:
-- Subtle: "${SHADOWS.subtle}"
-- Medium: "${SHADOWS.medium}"
-- Strong: "${SHADOWS.strong}"
-- Glow: "${SHADOWS.glow}"
-
-7. TYPOGRAPHY RULES:
-${TYPOGRAPHY_RULES.trim()}
-`;
+${compileGlobalDesignRules()}`;
 }
