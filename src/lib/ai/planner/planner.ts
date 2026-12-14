@@ -9,7 +9,7 @@ import {
 import { AIError, AIErrorCode } from "../types";
 import { getTemplateById } from "@/lib/templates/templates";
 import { getBlueprintForPageType } from "@/lib/templates/blueprint";
-import { getPlannerDesignContext } from "../retrieval";
+import { getPlannerDesignContext, type PlannerDesignContext } from "../retrieval";
 import { TEMPLATE_PRESETS } from "@/lib/templates/presets";
 
 export type PlannerStyle = "default" | "creative" | "accessible";
@@ -21,7 +21,16 @@ export interface PlanGenerationOptions {
   templateId?: string;
   blueprintId?: string;
   onFallback?: (message: string) => void;
+  /**
+   * Supplies the design-system context. generatePlanWithRetry passes a memoized
+   * resolver so retrieval runs once per request instead of once per attempt.
+   * When omitted, generatePlan retrieves for itself.
+   */
+  resolveDesignContext?: () => Promise<PlannerDesignContext>;
 }
+
+/** A plan with fewer sections than this (e.g. navbar only) is treated as degenerate and retried. */
+const MIN_USEFUL_SECTIONS = 3;
 
 export class PlannerService {
   private static instance: PlannerService;
@@ -146,7 +155,7 @@ Apply these rules to reduce layout ambiguity:
 
     // Inject design system context: semantically retrieved catalog entries + global
     // rules, or the full compiled catalog if retrieval is unavailable (never throws).
-    const designContext = await getPlannerDesignContext(userPrompt);
+    const designContext = await (options?.resolveDesignContext ?? (() => getPlannerDesignContext(userPrompt)))();
     userMessage += `\n\n[DESIGN CATALOG CONTEXT]\nUse the following Design System elements, color presets, spacing and typography tokens to make your choices:\n${designContext.text}`;
 
     try {
@@ -184,9 +193,32 @@ Apply these rules to reduce layout ambiguity:
   ): Promise<Plan> {
     let lastError: AIError | null = null;
 
+    // Request-scoped: one retrieval per unchanged prompt, shared by every retry
+    // below. Lives only in this call's closure — never global or cross-request.
+    // A failed retrieval memoizes its full-catalog fallback the same way.
+    let contextPromise: Promise<PlannerDesignContext> | undefined;
+    const attemptOptions: PlanGenerationOptions = {
+      ...options,
+      resolveDesignContext: () => (contextPromise ??= getPlannerDesignContext(userPrompt)),
+    };
+    const isPreset = !!(options?.templateId && TEMPLATE_PRESETS[options.templateId]);
+    let thinPlan: Plan | null = null;
+
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       try {
-        return await this.generatePlan(userPrompt, options);
+        const plan = await this.generatePlan(userPrompt, attemptOptions);
+        if (!isPreset && plan.sections.length < MIN_USEFUL_SECTIONS) {
+          // Some providers intermittently return a navbar-only plan with valid JSON.
+          // Retry; if attempts run out, still return it rather than failing.
+          thinPlan = plan;
+          console.warn(`[Planner] Degenerate plan (${plan.sections.length} section(s)) on attempt ${attempt + 1}/${maxRetries + 1}`);
+          if (attempt < maxRetries) {
+            await new Promise((resolve) => setTimeout(resolve, Math.pow(2, attempt) * 1000));
+            continue;
+          }
+          return plan;
+        }
+        return plan;
       } catch (error) {
         lastError = error instanceof AIError ? error : null;
 
@@ -203,6 +235,9 @@ Apply these rules to reduce layout ambiguity:
         }
       }
     }
+
+    // Every attempt either threw or was thin; prefer a thin-but-valid plan over an error.
+    if (thinPlan) return thinPlan;
 
     throw (
       lastError ||

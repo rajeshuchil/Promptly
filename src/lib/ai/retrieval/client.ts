@@ -48,7 +48,10 @@ export async function retrieveEntries(
     throw new Error(`retrieval service responded HTTP ${res.status}`);
   }
 
-  const data = (await res.json()) as { results?: RetrievedEntry[] };
+  // Don't surface JSON parse errors: they quote the start of the response body.
+  const data = (await res.json().catch(() => {
+    throw new Error("retrieval service returned a non-JSON response");
+  })) as { results?: RetrievedEntry[] };
   if (!Array.isArray(data.results)) throw new Error("retrieval service returned an unexpected payload");
   return data.results;
 }
