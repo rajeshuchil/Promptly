@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# retrieval-service (python)
+.venv/
+__pycache__/
+*.pyc
+!retrieval-service/.env.example

@@ -9,6 +9,7 @@ export { users, type User, type NewUser } from "./users";
 export { projects, type Project, type NewProject, projectRevisions, type ProjectRevision, type NewProjectRevision, projectTimelineEvents, type ProjectTimelineEvent, type NewProjectTimelineEvent } from "./projects";
 export { usageLogs, type UsageLog, type NewUsageLog } from "./usage";
 export { subscriptions, type Subscription, type NewSubscription } from "./billing";
+export { designSystemEmbeddings, type DesignSystemEmbedding, type NewDesignSystemEmbedding } from "./design-system-embeddings";
 
 // ─── Relations ────────────────────────────────────────────────────────────────
 import { relations } from "drizzle-orm";
