@@ -11,7 +11,8 @@ interface BentoFeatureGridProps {
   variant: "bento-v1" | "three-column-v1";
   items: {
     title: string;
-    description: string;
+    description?: string;
+    desc?: string;
     icon?: string;
   }[];
   effect?: "grid" | "none";
@@ -76,7 +77,7 @@ export function BentoFeatureGrid({
                   {item.title}
                 </h3>
                 <p className={`text-sm leading-relaxed ${theme.textMuted}`}>
-                  {item.description}
+                  {item.description ?? item.desc}
                 </p>
               </div>
             ))}
@@ -126,7 +127,7 @@ export function BentoFeatureGrid({
                     {item.title}
                   </h3>
                   <p className={`text-sm leading-relaxed max-w-md ${theme.textMuted}`}>
-                    {item.description}
+                    {item.description ?? item.desc}
                   </p>
                 </div>
               </div>

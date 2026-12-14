@@ -1,4 +1,5 @@
 import React from "react";
+import { getThemeClasses } from "@/lib/utils";
 
 interface LinkItem {
   label: string;
@@ -13,7 +14,7 @@ interface SaasNavbarProps {
 }
 
 export const SaasNavbar: React.FC<SaasNavbarProps> = ({
-  logoText = "SaaSApp",
+  logoText = "Your Brand",
   links = [
     { label: "Features", href: "#features" },
     { label: "Pricing", href: "#pricing" },
@@ -22,20 +23,19 @@ export const SaasNavbar: React.FC<SaasNavbarProps> = ({
   ctaLabel = "Get Started",
   tokens
 }) => {
-  const primaryBgColor = tokens?.primaryColor ? `bg-${tokens.primaryColor}` : 'bg-indigo-600';
-  const primaryHoverBgColor = tokens?.primaryColor ? `hover:bg-${tokens.primaryColor}/80` : 'hover:bg-indigo-600/80';
+  const theme = getThemeClasses(tokens);
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-white/5 bg-slate-950/70 backdrop-blur-xl">
+    <header className={`sticky top-0 z-40 w-full border-b backdrop-blur-xl ${theme.navBg} ${theme.border} ${theme.text}`}>
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
         <div className="flex items-center gap-8">
-          <div className="text-xl font-extrabold tracking-tight text-white">{logoText}</div>
+          <div className="text-xl font-extrabold tracking-tight">{logoText}</div>
           <nav className="hidden gap-6 md:flex">
             {links.map((link, idx) => (
               <a
                 key={idx}
                 href={link.href}
-                className="text-sm font-medium text-slate-400 hover:text-white transition-colors"
+                className={`text-sm font-medium transition-opacity hover:opacity-70 ${theme.textMuted}`}
               >
                 {link.label}
               </a>
@@ -43,7 +43,7 @@ export const SaasNavbar: React.FC<SaasNavbarProps> = ({
           </nav>
         </div>
         <div>
-          <button className={`inline-flex h-9 items-center justify-center rounded-md px-4 text-xs font-semibold text-white transition-colors ${primaryBgColor} ${primaryHoverBgColor}`}>
+          <button className={`inline-flex h-9 items-center justify-center px-4 text-xs font-semibold transition-colors ${theme.primaryBg} ${theme.primaryHoverBg} ${theme.primaryFg} ${theme.radius}`}>
             {ctaLabel}
           </button>
         </div>

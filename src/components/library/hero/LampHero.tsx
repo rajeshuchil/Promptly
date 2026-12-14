@@ -49,7 +49,7 @@ export const LampHero: React.FC<LampHeroProps> = ({
         </p>
 
         <div className="mt-12 flex items-center justify-center gap-4">
-          <button className={`inline-flex h-12 items-center justify-center px-8 text-sm font-semibold text-white shadow-xl transition-all ${theme.primaryBg} ${theme.primaryHoverBg} ${theme.radius} active:scale-98`}>
+          <button className={`inline-flex h-12 items-center justify-center px-8 text-sm font-semibold ${theme.primaryFg} shadow-xl transition-all ${theme.primaryBg} ${theme.primaryHoverBg} ${theme.radius} active:scale-98`}>
             {primaryCTA}
           </button>
           {secondaryCTA && (

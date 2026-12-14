@@ -69,7 +69,7 @@ export const ThreeTierPricing: React.FC<ThreeTierPricingProps> = ({
                 <button
                   className={`mt-8 block w-full px-3.5 py-2 text-center text-sm font-semibold shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 transition-colors ${theme.radius} ${
                     tier.popular
-                      ? `${theme.primaryBg} ${theme.primaryHoverBg} text-white`
+                      ? `${theme.primaryBg} ${theme.primaryHoverBg} ${theme.primaryFg}`
                       : `${theme.isLight ? "bg-zinc-100 hover:bg-zinc-200 text-zinc-900" : "bg-white/10 hover:bg-white/20 text-white"}`
                   }`}
                 >

@@ -4,7 +4,8 @@ import { getThemeClasses } from "@/lib/utils";
 interface FeatureItem {
   icon?: string;
   title: string;
-  desc: string;
+  desc?: string;
+  description?: string;
 }
 
 interface ThreeColumnFeaturesProps {
@@ -41,7 +42,7 @@ export const ThreeColumnFeatures: React.FC<ThreeColumnFeaturesProps> = ({
                   {item.title}
                 </dt>
                 <dd className={`text-sm leading-6 flex-auto ${theme.textMuted}`}>
-                  {item.desc}
+                  {item.desc ?? item.description}
                 </dd>
               </div>
             ))}

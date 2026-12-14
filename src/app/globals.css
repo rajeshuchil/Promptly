@@ -8,6 +8,16 @@
 
 @import "tailwindcss";
 
+/* ── Generated-page palette safelist ──────────────────────────────────────────
+   Page-builder components (src/components/library) build classes at runtime from
+   planner design tokens, e.g. `bg-${tokens.primaryColor}`. Tailwind only emits CSS
+   for class names it can see literally, so without this the live preview (which
+   reuses this compiled stylesheet) silently drops most palette colors.
+   Exported/deployed HTML uses the Tailwind CDN and is unaffected. */
+@source inline("{bg,text,border}-{slate,gray,zinc,neutral,stone,red,orange,amber,yellow,lime,green,emerald,teal,cyan,sky,blue,indigo,violet,purple,fuchsia,pink,rose}-{50,100,200,300,400,500,600,700,800,900,950}");
+@source inline("hover:bg-{slate,gray,zinc,neutral,stone,red,orange,amber,yellow,lime,green,emerald,teal,cyan,sky,blue,indigo,violet,purple,fuchsia,pink,rose}-{50,100,200,300,400,500,600,700,800,900,950}/80");
+@source inline("{bg,text,border}-{white,black}");
+
 /* ── Tailwind v4 theme tokens ─────────────────────────────────────────────── */
 @theme inline {
   /* Typography */

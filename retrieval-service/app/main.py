@@ -1,9 +1,10 @@
 import hashlib
 import json
 import logging
+import time
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from psycopg.types.json import Jsonb
@@ -22,6 +23,12 @@ from .schemas import (
 from .security import require_internal_key
 
 log = logging.getLogger("retrieval")
+if not log.handlers:  # uvicorn only configures its own loggers; make our INFO timings visible
+    _h = logging.StreamHandler()
+    _h.setFormatter(logging.Formatter("%(levelname)s:     [retrieval] %(message)s"))
+    log.addHandler(_h)
+    log.setLevel(logging.INFO)
+    log.propagate = False
 
 
 @asynccontextmanager
@@ -29,6 +36,13 @@ async def lifespan(app: FastAPI):
     settings = get_settings()  # fails fast if required env vars are missing
     app.state.pool = make_pool(settings)
     app.state.pool.open()
+    try:  # warm the first connection so the first real request isn't a cold start
+        t0 = time.perf_counter()
+        with app.state.pool.connection(timeout=15) as conn:
+            conn.execute("SELECT 1")
+        log.info("db warm-up ok in %.0f ms", (time.perf_counter() - t0) * 1000)
+    except Exception as e:  # never block startup; /health reports the real state
+        log.warning("db warm-up failed: %s", type(e).__name__)
     app.state.embedder = Embedder(settings)
     yield
     app.state.embedder.close()
@@ -165,11 +179,14 @@ def ingest(body: IngestRequest, request: Request):
 
 
 @app.post("/retrieve", response_model=RetrieveResponse, dependencies=[Depends(require_internal_key)])
-def retrieve(body: RetrieveRequest, request: Request):
+def retrieve(body: RetrieveRequest, request: Request, response: Response):
     pool, embedder = request.app.state.pool, request.app.state.embedder
+    t0 = time.perf_counter()
     vec = to_pgvector(embedder.embed_query(body.query))
+    t_embed = time.perf_counter()
     try:
         with pool.connection(timeout=10) as conn:
+            t_conn = time.perf_counter()
             rows = conn.execute(
                 """
                 SELECT entry_id, name, category, content, metadata,
@@ -184,6 +201,16 @@ def retrieve(body: RetrieveRequest, request: Request):
     except Exception as e:
         log.error("retrieve failed: %s", e)
         raise ServiceError(503, "database_unavailable", "Database unavailable")
+    t_end = time.perf_counter()
+    embed_ms, conn_ms, query_ms, total_ms = (
+        (t_embed - t0) * 1000, (t_conn - t_embed) * 1000, (t_end - t_conn) * 1000, (t_end - t0) * 1000,
+    )
+    # Timings only — never the query text, key or connection details.
+    log.info("retrieve ok results=%d embed_ms=%.0f db_connect_ms=%.0f db_query_ms=%.0f total_ms=%.0f",
+             len(rows), embed_ms, conn_ms, query_ms, total_ms)
+    response.headers["Server-Timing"] = (
+        f"embed;dur={embed_ms:.0f}, db_connect;dur={conn_ms:.0f}, db_query;dur={query_ms:.0f}, total;dur={total_ms:.0f}"
+    )
     return RetrieveResponse(
         query=body.query,
         results=[

@@ -10,6 +10,7 @@ import { AIError, AIErrorCode } from "../types";
 import { getTemplateById } from "@/lib/templates/templates";
 import { getBlueprintForPageType } from "@/lib/templates/blueprint";
 import { getPlannerDesignContext, type PlannerDesignContext } from "../retrieval";
+import { assessPlan } from "./completeness";
 import { TEMPLATE_PRESETS } from "@/lib/templates/presets";
 
 export type PlannerStyle = "default" | "creative" | "accessible";
@@ -29,8 +30,6 @@ export interface PlanGenerationOptions {
   resolveDesignContext?: () => Promise<PlannerDesignContext>;
 }
 
-/** A plan with fewer sections than this (e.g. navbar only) is treated as degenerate and retried. */
-const MIN_USEFUL_SECTIONS = 3;
 
 export class PlannerService {
   private static instance: PlannerService;
@@ -202,23 +201,24 @@ Apply these rules to reduce layout ambiguity:
       resolveDesignContext: () => (contextPromise ??= getPlannerDesignContext(userPrompt)),
     };
     const isPreset = !!(options?.templateId && TEMPLATE_PRESETS[options.templateId]);
-    let thinPlan: Plan | null = null;
+    // Best plan seen so far. A complete plan returns immediately; otherwise we keep
+    // retrying and finally return the most complete attempt instead of failing.
+    let best: { plan: Plan; score: number } | null = null;
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       try {
         const plan = await this.generatePlan(userPrompt, attemptOptions);
-        if (!isPreset && plan.sections.length < MIN_USEFUL_SECTIONS) {
-          // Some providers intermittently return a navbar-only plan with valid JSON.
-          // Retry; if attempts run out, still return it rather than failing.
-          thinPlan = plan;
-          console.warn(`[Planner] Degenerate plan (${plan.sections.length} section(s)) on attempt ${attempt + 1}/${maxRetries + 1}`);
-          if (attempt < maxRetries) {
-            await new Promise((resolve) => setTimeout(resolve, Math.pow(2, attempt) * 1000));
-            continue;
-          }
-          return plan;
+        if (isPreset) return plan;
+
+        // Some providers intermittently return valid JSON that is nearly empty
+        // (navbar-only) or leaves key props unset, which renders component defaults.
+        const { issues, score } = assessPlan(plan);
+        if (issues.length === 0) return plan;
+        if (!best || score < best.score) best = { plan, score };
+        console.warn(`[Planner] Incomplete plan on attempt ${attempt + 1}/${maxRetries + 1}: ${issues.slice(0, 6).join("; ")}`);
+        if (attempt < maxRetries) {
+          await new Promise((resolve) => setTimeout(resolve, Math.pow(2, attempt) * 1000));
         }
-        return plan;
       } catch (error) {
         lastError = error instanceof AIError ? error : null;
 
@@ -236,8 +236,8 @@ Apply these rules to reduce layout ambiguity:
       }
     }
 
-    // Every attempt either threw or was thin; prefer a thin-but-valid plan over an error.
-    if (thinPlan) return thinPlan;
+    // Every attempt either threw or was incomplete; prefer a valid-but-imperfect plan over an error.
+    if (best) return best.plan;
 
     throw (
       lastError ||

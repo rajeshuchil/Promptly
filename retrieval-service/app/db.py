@@ -8,12 +8,15 @@ from .config import Settings
 def make_pool(settings: Settings) -> ConnectionPool:
     return ConnectionPool(
         settings.database_url,
-        min_size=0,  # Neon scales to zero; do not hold idle connections
+        # Keep one connection open: a fresh Neon connection costs ~3s (TLS + auth over the
+        # WAN), which on its own nearly exhausts the caller's request timeout.
+        min_size=1,
         max_size=5,
-        max_idle=60,
         open=False,
         check=ConnectionPool.check_connection,
         # Neon's pooled endpoint (PgBouncer, transaction mode) can't keep
         # server-side prepared statements.
-        kwargs={"prepare_threshold": None, "connect_timeout": 10},
+        # autocommit: every endpoint is a single statement (or uses an explicit
+        # transaction), and without it each request pays extra BEGIN/COMMIT round trips.
+        kwargs={"prepare_threshold": None, "connect_timeout": 10, "autocommit": True},
     )

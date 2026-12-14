@@ -57,19 +57,21 @@ ${compileGlobalDesignRules()}`;
  * Never throws: any retrieval problem falls back to the full catalog.
  */
 export async function getPlannerDesignContext(userPrompt: string): Promise<PlannerDesignContext> {
+  const startedAt = Date.now();
+  const elapsed = () => `${Date.now() - startedAt}ms`;
   try {
     const results = await retrieveEntries(userPrompt, PLANNER_TOP_K);
     const usable = results.filter((r) => r.similarity_score >= PLANNER_MIN_SIMILARITY);
 
     if (usable.length < PLANNER_MIN_ENTRIES) {
       console.warn(
-        `[Retrieval] Only ${usable.length}/${results.length} entries ≥ ${PLANNER_MIN_SIMILARITY}; falling back to full catalog`,
+        `[Retrieval] Only ${usable.length}/${results.length} entries ≥ ${PLANNER_MIN_SIMILARITY} (${elapsed()}); falling back to full catalog`,
       );
       return fullCatalog();
     }
 
     console.info(
-      `[Retrieval] Injecting ${usable.length} entries into planner: ` +
+      `[Retrieval] Injecting ${usable.length} entries into planner (retrieved in ${elapsed()}): ` +
         usable.map((r) => `${r.entry_id}(${r.similarity_score.toFixed(3)})`).join(", "),
     );
     return { text: formatRetrieved(usable), source: "retrieval", entryIds: usable.map((r) => r.entry_id) };
@@ -83,7 +85,7 @@ export async function getPlannerDesignContext(userPrompt: string): Promise<Plann
           : err instanceof Error
             ? err.message.replace(/https?:\/\/\S+/g, "<url>")
             : "unknown error";
-      console.warn(`[Retrieval] Failed (${reason}); using full catalog`);
+      console.warn(`[Retrieval] Failed (${reason} after ${elapsed()}); using full catalog`);
     }
     return fullCatalog();
   }

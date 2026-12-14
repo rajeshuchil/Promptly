@@ -6,6 +6,7 @@ interface SpotlightHeroProps {
   subheadline?: string;
   primaryCTA?: string;
   secondaryCTA?: string;
+  badge?: string;
   tokens?: any;
 }
 
@@ -14,6 +15,7 @@ export const SpotlightHero: React.FC<SpotlightHeroProps> = ({
   subheadline = "Automate workflows, analyze complex datasets, and streamline operations with autonomous AI agents.",
   primaryCTA = "Launch App",
   secondaryCTA = "Read Docs",
+  badge,
   tokens
 }) => {
   const theme = getThemeClasses(tokens);
@@ -31,12 +33,14 @@ export const SpotlightHero: React.FC<SpotlightHeroProps> = ({
       />
 
       <div className="relative mx-auto max-w-4xl px-6 z-10">
-        <div className={`mx-auto mb-6 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${theme.isLight ? "border-indigo-500/20 bg-indigo-500/5 text-indigo-600" : "border-indigo-500/30 bg-indigo-500/10 text-indigo-300"}`}>
-          <span className={`w-1.5 h-1.5 rounded-full bg-indigo-400 ${theme.isLight ? "" : "animate-pulse"}`} />
-          Introducing V2 Agents
-        </div>
+        {badge && (
+          <div className={`mx-auto mb-6 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${theme.border} ${theme.primaryText}`}>
+            <span className={`w-1.5 h-1.5 rounded-full ${theme.primaryBg}`} />
+            {badge}
+          </div>
+        )}
 
-        <h1 className={`text-4xl font-extrabold tracking-tight sm:text-6xl ${theme.isLight ? "text-zinc-950" : "bg-clip-text text-transparent bg-gradient-to-b from-neutral-50 to-neutral-400"}`}>
+        <h1 className={`text-4xl font-extrabold tracking-tight leading-[1.1] text-balance sm:text-6xl lg:text-7xl ${theme.isLight ? "text-zinc-950" : "bg-clip-text text-transparent bg-gradient-to-b from-neutral-50 to-neutral-400"}`}>
           {headline}
         </h1>
 
@@ -45,7 +49,7 @@ export const SpotlightHero: React.FC<SpotlightHeroProps> = ({
         </p>
 
         <div className="mt-10 flex items-center justify-center gap-4">
-          <button className={`inline-flex h-12 items-center justify-center px-8 text-sm font-semibold text-white shadow-lg transition-all ${theme.primaryBg} ${theme.primaryHoverBg} ${theme.radius} active:scale-98`}>
+          <button className={`inline-flex h-12 items-center justify-center px-8 text-sm font-semibold ${theme.primaryFg} shadow-lg transition-all ${theme.primaryBg} ${theme.primaryHoverBg} ${theme.radius} active:scale-98`}>
             {primaryCTA}
           </button>
           {secondaryCTA && (

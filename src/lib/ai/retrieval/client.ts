@@ -23,8 +23,14 @@ export class RetrievalNotConfiguredError extends Error {
   }
 }
 
-/** Hard cap so a cold-starting or down service never stalls website generation. */
-export const RETRIEVAL_TIMEOUT_MS = 4000;
+/**
+ * Hard cap so a cold-starting or down service never stalls website generation.
+ * Measured against Neon: a warm request takes ~1-2s (Gemini query embedding ~0.5-0.7s +
+ * database round trips), but a cold one (idle connection reopened, or Neon waking from
+ * scale-to-zero, ~3s) plus embedding approaches 4-5s — so 4s timed out on cold starts.
+ * Generation itself takes many seconds, so a bounded 8s wait is a good trade.
+ */
+export const RETRIEVAL_TIMEOUT_MS = 8000;
 
 export async function retrieveEntries(
   query: string,
